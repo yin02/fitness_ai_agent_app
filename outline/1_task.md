@@ -219,6 +219,23 @@
 - **完成时间**: 2025-10-13
 - **状态**: ✅ 完成
 
+### TASK029: 云端部署配置
+- [x] 创建 Vercel 配置文件 (vercel.json)
+- [x] 创建 Railway 配置文件 (railway.json)
+- [x] 创建 Render 配置文件 (render.yaml)
+- [x] 创建 Procfile（Heroku/Railway通用）
+- [x] 创建 Dockerfile 和 .dockerignore
+- [x] 创建 runtime.txt（Python版本）
+- [x] 编写详细部署指南 (outline/8_deployment_guide.md)
+- **完成时间**: 2025-10-13
+- **状态**: ✅ 完成
+
+**验收标准**:
+- [x] 支持至少3个主流云平台部署
+- [x] 提供针对Vercel部署问题的解决方案
+- [x] 文档包含详细步骤和常见错误排查
+- [x] Docker镜像可成功构建和运行
+
 **验收标准**:
 - [x] 支持中文查询（背部、胸部、腿部等）
 - [x] ExerciseDB 搜索成功率 > 90%

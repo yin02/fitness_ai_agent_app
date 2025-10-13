@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# Environment variables
+secrets.env
+.env
+.env.local
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Git
+.git/
+.gitignore
+
+# Documentation
+outline/
+README.md
+*.md
+
+# Logs
+*.log
+logs/
+
+# Local data
+data/llama_storage/
+data/vector_store/
+user_data/
+*.db
+
+# Test files
+tests/
+*.test.py
+
+# macOS
+.DS_Store
+
