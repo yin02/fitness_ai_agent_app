@@ -6,6 +6,7 @@ httpx>=0.24.0
 # Web Framework
 fastapi>=0.100.0
 uvicorn>=0.23.0
+mangum>=0.17.0  # For Vercel serverless deployment
 
 # CLI Enhancements
 rich>=13.0.0

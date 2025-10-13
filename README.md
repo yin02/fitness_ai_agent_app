@@ -168,6 +168,44 @@ AI: [Uses your profile (fitness level, equipment, goals) to generate custom plan
 - **[Troubleshooting](outline/TROUBLESHOOTING.md)**: Common issues and fixes
 - **[Demo Guide](outline/DEMO_GUIDE.md)**: Demo walkthrough
 
+## 🚀 Deployment
+
+### Quick Deploy to Cloud
+
+**Option 1: Railway (Recommended)** ⭐
+```bash
+# 1. Visit https://railway.app/
+# 2. Connect GitHub repo
+# 3. Add environment variables
+# 4. Deploy! (2 minutes)
+```
+
+**Option 2: Vercel (Current)** 
+```bash
+# If you're seeing 404 errors, run:
+bash deploy_vercel.sh
+
+# Or manually:
+git add api/ vercel.json requirements.txt
+git commit -m "Fix Vercel deployment"
+git push origin main
+```
+
+**Option 3: Render.com**
+```bash
+# 1. Visit https://render.com/
+# 2. New Web Service → Connect repo
+# 3. Build: pip install -r requirements.txt
+# 4. Start: uvicorn frontend_web.frontend:app --host 0.0.0.0 --port $PORT
+```
+
+📚 **Deployment Guides:**
+- **Quick Deploy**: [QUICK_DEPLOY.md](QUICK_DEPLOY.md)
+- **Vercel Specific**: [VERCEL_DEPLOY.md](VERCEL_DEPLOY.md)
+- **All Platforms**: [outline/8_deployment_guide.md](outline/8_deployment_guide.md)
+
+---
+
 ## 🔐 API Keys Setup
 
 ### 1. OpenRouter (NVIDIA Nemotron)
