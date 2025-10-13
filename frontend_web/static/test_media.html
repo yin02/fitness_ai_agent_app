@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>媒体渲染测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.1/marked.min.js"></script>
+    <style>
+        body {
+            font-family: 'SF Pro Display', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 30px;
+        }
+        
+        .test-section {
+            margin-bottom: 40px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 12px;
+        }
+        
+        .test-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .result {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+        
+        button {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 媒体渲染测试</h1>
+        
+        <div class="test-section">
+            <h2>测试1：模拟API响应</h2>
+            <button onclick="testMarkdownRendering()">渲染Markdown+媒体</button>
+            <div id="test1" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>测试2：实际API调用</h2>
+            <button onclick="testRealAPI()">调用ExerciseDB API</button>
+            <div id="test2" class="result"></div>
+        </div>
+        
+        <div class="test-section">
+            <h2>测试3：直接URL渲染</h2>
+            <button onclick="testDirectURL()">渲染图片+视频URL</button>
+            <div id="test3" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // 复制前端的渲染函数
+        marked.setOptions({
+            breaks: true,
+            gfm: true
+        });
+        
+        function renderMarkdown(text) {
+            let processedText = text;
+            const mediaItems = [];
+            let mediaIndex = 0;
+            
+            // 处理图片
+            processedText = processedText.replace(/🖼️\s*\*\*动作图片\*\*:\s*(https?:\/\/[^\s\n]+)/gi, function(match, url) {
+                const placeholder = `__MEDIA_PLACEHOLDER_${mediaIndex}__`;
+                mediaItems.push({
+                    type: 'image',
+                    url: url.trim(),
+                    placeholder: placeholder
+                });
+                mediaIndex++;
+                return placeholder;
+            });
+            
+            // 处理视频
+            processedText = processedText.replace(/🎬\s*\*\*动作视频\*\*:\s*(https?:\/\/[^\s\n]+)/gi, function(match, url) {
+                const placeholder = `__MEDIA_PLACEHOLDER_${mediaIndex}__`;
+                mediaItems.push({
+                    type: 'video',
+                    url: url.trim(),
+                    placeholder: placeholder
+                });
+                mediaIndex++;
+                return placeholder;
+            });
+            
+            let html = marked.parse(processedText);
+            
+            mediaItems.forEach(item => {
+                let mediaHtml = '';
+                if (item.type === 'image') {
+                    mediaHtml = `
+                        <div style="margin: 15px 0; text-align: center; background: #f5f5f5; padding: 20px; border-radius: 12px;">
+                            <img src="${item.url}" 
+                                 style="max-width: 100%; max-height: 400px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" 
+                                 loading="lazy" 
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                            <div style="display: none; color: #999; padding: 20px;">❌ 图片加载失败</div>
+                            <p style="font-size: 12px; color: #999; margin-top: 8px;">🖼️ 动作图片</p>
+                        </div>
+                    `;
+                } else if (item.type === 'video') {
+                    mediaHtml = `
+                        <div style="margin: 15px 0; text-align: center; background: #f5f5f5; padding: 20px; border-radius: 12px;">
+                            <video controls 
+                                   style="max-width: 100%; max-height: 400px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);"
+                                   preload="metadata">
+                                <source src="${item.url}" type="video/mp4">
+                                您的浏览器不支持视频播放
+                            </video>
+                            <p style="font-size: 12px; color: #999; margin-top: 8px;">🎬 动作视频</p>
+                        </div>
+                    `;
+                }
+                const placeholderPattern = new RegExp(item.placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+                html = html.replace(placeholderPattern, mediaHtml);
+            });
+            
+            return html;
+        }
+        
+        // 测试1：模拟Markdown渲染
+        function testMarkdownRendering() {
+            const markdown = `
+### Back Pec Stretch
+
+🖼️ **动作图片**: https://cdn.exercisedb.dev/w/images/kZDPjTN/41n2hQeNyCnt3uFh__Back-Pec-Stretch_Back.png
+
+🎬 **动作视频**: https://cdn.exercisedb.dev/w/videos/Wwr7cET/41n2hQeNyCnt3uFh__Back-Pec-Stretch-(female)_Back.mp4
+
+**动作步骤**:
+1. 双手在背后交叉
+2. 慢慢向上抬起手臂
+3. 保持20-30秒
+`;
+            
+            document.getElementById('test1').innerHTML = renderMarkdown(markdown);
+        }
+        
+        // 测试2：调用实际API
+        async function testRealAPI() {
+            const resultDiv = document.getElementById('test2');
+            resultDiv.innerHTML = '<p>⏳ 正在调用API...</p>';
+            
+            try {
+                const response = await fetch('/chat/stream', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message: '推荐一个背部训练动作' })
+                });
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let fullResponse = '';
+                
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = JSON.parse(line.slice(6));
+                            if (data.content) {
+                                fullResponse += data.content;
+                                resultDiv.innerHTML = renderMarkdown(fullResponse);
+                            }
+                            if (data.done) break;
+                        }
+                    }
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;">❌ 错误: ${error.message}</p>`;
+            }
+        }
+        
+        // 测试3：直接URL渲染
+        function testDirectURL() {
+            const html = `
+                <h3>直接渲染测试</h3>
+                
+                <div style="margin: 20px 0;">
+                    <h4>图片测试:</h4>
+                    <img src="https://cdn.exercisedb.dev/w/images/kZDPjTN/41n2hQeNyCnt3uFh__Back-Pec-Stretch_Back.png" 
+                         style="max-width: 100%; max-height: 400px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);" 
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />
+                    <div style="display: none; color: red;">❌ 图片加载失败</div>
+                </div>
+                
+                <div style="margin: 20px 0;">
+                    <h4>视频测试:</h4>
+                    <video controls style="max-width: 100%; max-height: 400px; border-radius: 12px;">
+                        <source src="https://cdn.exercisedb.dev/w/videos/Wwr7cET/41n2hQeNyCnt3uFh__Back-Pec-Stretch-(female)_Back.mp4" type="video/mp4">
+                        您的浏览器不支持视频播放
+                    </video>
+                </div>
+            `;
+            
+            document.getElementById('test3').innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+

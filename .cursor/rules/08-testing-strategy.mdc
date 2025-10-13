@@ -1,0 +1,241 @@
+---
+description: Testing strategy and test organization
+---
+
+# Testing Strategy
+
+## Test Directory Structure
+
+```
+fitness_app/
+├── tests/
+│   ├── __init__.py
+│   ├── test_api_integrations.py
+│   ├── test_rag_system.py
+│   ├── test_memory_system.py
+│   ├── test_agents.py
+│   ├── test_streaming.py
+│   └── fixtures/
+│       ├── sample_exercises.json
+│       └── sample_user_profile.json
+```
+
+## Test-Driven Development
+
+**Always create tests in the `/tests` folder for each feature.**
+
+### 1. API Integration Tests
+
+```python
+# tests/test_api_integrations.py
+import pytest
+import httpx
+from unittest.mock import AsyncMock, patch
+
+@pytest.mark.asyncio
+async def test_exercisedb_search():
+    """Test ExerciseDB API integration"""
+    from api_client import search_exercises
+    
+    result = await search_exercises("back exercises")
+    
+    assert result is not None
+    assert isinstance(result, list)
+    assert len(result) > 0
+    assert "name" in result[0]
+
+@pytest.mark.asyncio
+async def test_tavily_search():
+    """Test Tavily API integration"""
+    from api_client import search_web
+    
+    result = await search_web("best back exercises 2025", max_results=5)
+    
+    assert result is not None
+    assert "sources" in result or isinstance(result, list)
+```
+
+### 2. RAG System Tests
+
+```python
+# tests/test_rag_system.py
+import pytest
+from langchain_community.vectorstores import FAISS
+
+@pytest.fixture
+def sample_vectorstore():
+    """Create a sample FAISS vectorstore for testing"""
+    from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings
+    from langchain.schema import Document
+    
+    docs = [
+        Document(page_content="Deadlifts work the entire posterior chain"),
+        Document(page_content="Pull-ups are essential for back development")
+    ]
+    
+    embeddings = NVIDIAEmbeddings(model="nvidia/nv-embedqa-e5-v5")
+    return FAISS.from_documents(docs, embeddings)
+
+def test_retrieval_accuracy(sample_vectorstore):
+    """Test that retrieval returns relevant documents"""
+    retriever = sample_vectorstore.as_retriever(search_kwargs={"k": 2})
+    
+    results = retriever.get_relevant_documents("What exercises build back muscles?")
+    
+    assert len(results) == 2
+    assert any("pull-up" in doc.page_content.lower() for doc in results)
+```
+
+### 3. Memory System Tests
+
+```python
+# tests/test_memory_system.py
+import pytest
+from datetime import datetime
+
+def test_user_profile_creation():
+    """Test user profile initialization"""
+    from memory_system import UserProfile
+    
+    profile = UserProfile(
+        user_id="test123",
+        current_weight=70.0,
+        height=175.0,
+        age=25,
+        gender="male",
+        fitness_goals=["build muscle"],
+        target_weight=75.0,
+        preferred_exercises=["deadlift", "bench press"],
+        disliked_exercises=["burpees"],
+        dietary_restrictions=["vegetarian"],
+        workout_frequency=4,
+        injury_history=[],
+        weight_history=[(datetime.now(), 70.0)],
+        workout_completion_rate=0.8,
+        last_updated=datetime.now()
+    )
+    
+    assert profile.user_id == "test123"
+    assert profile.current_weight == 70.0
+    assert len(profile.fitness_goals) == 1
+
+@pytest.mark.asyncio
+async def test_memory_retrieval():
+    """Test retrieving user context from memory"""
+    from memory_system import get_user_context
+    
+    context = await get_user_context("test123", "I want a back workout")
+    
+    assert "test123" in context or len(context) > 0
+```
+
+### 4. Agent Tests
+
+```python
+# tests/test_agents.py
+import pytest
+from langgraph.graph import StateGraph
+
+@pytest.mark.asyncio
+async def test_intent_classification():
+    """Test that intent classifier routes correctly"""
+    from agents import classify_intent, FitnessAgentState
+    
+    state = FitnessAgentState(
+        user_id="test",
+        user_message="Create me a workout plan for next week",
+        intent="",
+        context={},
+        response=""
+    )
+    
+    result = await classify_intent(state)
+    
+    assert result['intent'] == "plan"
+
+@pytest.mark.asyncio
+async def test_research_agent():
+    """Test research agent gathers information"""
+    from agents import research_node, FitnessAgentState
+    
+    state = FitnessAgentState(
+        user_id="test",
+        user_message="back exercises",
+        intent="question",
+        context={},
+        response=""
+    )
+    
+    result = await research_node(state)
+    
+    assert 'research' in result['context']
+    assert len(result['context']['research']) > 0
+```
+
+### 5. Streaming Tests
+
+```python
+# tests/test_streaming.py
+import pytest
+from fastapi.testclient import TestClient
+
+def test_streaming_endpoint():
+    """Test that streaming endpoint returns SSE format"""
+    from main import app
+    
+    client = TestClient(app)
+    
+    with client.stream("POST", "/chat/stream", json={
+        "message": "Quick question",
+        "user_id": "test"
+    }) as response:
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "text/event-stream"
+        
+        chunks = []
+        for line in response.iter_lines():
+            if line.startswith("data: "):
+                chunks.append(line)
+        
+        assert len(chunks) > 0
+```
+
+## Running Tests
+
+```bash
+# Install test dependencies
+pip install pytest pytest-asyncio httpx
+
+# Run all tests
+pytest tests/
+
+# Run specific test file
+pytest tests/test_rag_system.py
+
+# Run with coverage
+pytest --cov=. tests/
+
+# Run only async tests
+pytest -m asyncio tests/
+```
+
+## Continuous Integration
+
+Create `.github/workflows/test.yml`:
+
+```yaml
+name: Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: pytest tests/ --cov=.
+```

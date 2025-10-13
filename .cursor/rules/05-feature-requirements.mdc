@@ -1,0 +1,108 @@
+---
+description: Complete feature requirements for the fitness app
+---
+
+# Fitness App Feature Requirements
+
+## Core Features (Priority Order)
+
+### 1. Voice Interaction (Voice Input)
+**Requirement:** 用户可通过语音描述需求，例如"我想练背部"或"今天太累了"
+**Implementation:**
+- Use Whisper API or similar for speech-to-text
+- Support natural language intent recognition
+- Languages: Chinese, English, Japanese
+
+### 2. Text Chat Interface (Text Chat)
+**Requirement:** 支持自然语言输入，允许用户通过聊天方式设置目标、咨询饮食或训练建议
+**Implementation:**
+- Conversational AI using Nemotron
+- Context-aware responses using memory system
+- Streaming responses for real-time feedback
+
+### 3. Image Recognition (Equipment Detection)
+**Requirement:** 用户拍摄健身器械或设备照片，系统自动识别设备型号与功能，并推荐对应教学视频
+**Implementation:**
+- Use vision model (e.g., GPT-4 Vision, LLaVA)
+- Equipment database with video links
+- Return exercise tutorials specific to detected equipment
+
+### 4. Personalized Plan Generation (Plan Generation)
+**Requirement:** 通过 Nemotron 模型生成包含训练计划、饮食建议与注意事项的完整计划表（可按天或按周）
+**Implementation:**
+- Multi-agent system (plan_researcher, plan_generator, plan_reviewer)
+- Output structured JSON/Markdown plans
+- Include: exercises, sets/reps, rest periods, nutrition macros, safety notes
+
+### 5. Local Knowledge Retrieval (RAG with LlamaIndex)
+**Requirement:** 系统在本地知识库中检索匹配的动作视频、营养文章、常见错误，并增强 LLM 输出
+**Implementation:**
+- FAISS vector store with exercise library
+- Contextual compression with reranking
+- Source citation for all retrieved information
+
+### 6. Feedback & Adjustment Loop (User Feedback Loop)
+**Requirement:** 用户可反馈"已完成训练""感到疲劳"等状态，系统记录并动态调整下一日计划
+**Implementation:**
+- Capture feedback after each workout
+- Adjust intensity/volume based on fatigue reports
+- Store in long-term memory for pattern analysis
+
+### 7. Long-Term Memory System (Memory System)
+**Requirement:** 使用 LlamaIndex 管理用户长期习惯、身体变化与饮食偏好，实现真正个性化的建议
+**Implementation:**
+- User profile persistence with FAISS
+- Track: weight history, workout completion, preferences
+- Query memory before generating plans
+
+### 8. Multilingual Support (Multilingual Support)
+**Requirement:** 支持中、英、日语交互，自动识别用户语言偏好并调整输出
+**Implementation:**
+- Language detection on input
+- Maintain language consistency in session
+- Store language preference in user profile
+
+### 9. User Profiling (User Profiling)
+**Requirement:** 动态记录用户体重变化、训练频率、偏好动作，形成可视化的用户健康画像
+**Implementation:**
+- Structured profile schema (see 04-memory-system.mdc)
+- Dashboard with charts (weight trends, workout frequency)
+- Export profile as PDF/JSON
+
+### 10. Text-to-Speech (Voice Output)
+**Requirement:** 系统可朗读计划或训练要点，实现免手动操作模式
+**Implementation:**
+- TTS API (e.g., OpenAI TTS, ElevenLabs)
+- Hands-free mode for during-workout guidance
+- Voice-guided workout timer
+
+## Feature Implementation Order
+
+**Phase 1 (MVP):**
+1. Text Chat Interface ✓
+2. RAG Knowledge Base ✓
+3. Basic Plan Generation ✓
+4. Short-term Memory ✓
+
+**Phase 2 (Enhanced):**
+5. Long-term Memory & User Profiling ✓
+6. Feedback Loop & Plan Adjustment ✓
+7. ExerciseDB API Integration ✓
+
+**Phase 3 (Advanced):**
+8. Voice Input (Speech-to-Text) ✓
+9. Image Recognition ✓
+10. Text-to-Speech ✓
+11. Multilingual Support ✓
+
+## Technical Stack Summary
+
+- **LLM:** NVIDIA Nemotron (via OpenRouter)
+- **Framework:** LangChain + LangGraph
+- **Vector Store:** FAISS
+- **Indexing:** LlamaIndex
+- **Search:** Tavily API
+- **Exercise Data:** ExerciseDB API (RapidAPI)
+- **Frontend:** Streamlit (for demo/testing)
+- **Backend:** FastAPI (for production)
+- **Development:** JupyterLab notebooks

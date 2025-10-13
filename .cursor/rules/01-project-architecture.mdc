@@ -1,0 +1,53 @@
+---
+alwaysApply: true
+---
+
+# Fitness App Project Architecture
+
+## Core Architecture Pattern
+```
+Short-term Memory (LangChain BufferMemory)
+        ↓
+Long-term Memory (LlamaIndex + FAISS)
+        ↓
+Final Context (merged and fed to LLM)
+```
+
+## Essential Documentation References
+
+**Always reference these URLs when implementing features:**
+
+1. **RAG Agent Implementation**
+   - https://developer.nvidia.com/blog/build-a-rag-agent-with-nvidia-nemotron/
+   - Primary guide for RAG architecture with NVIDIA Nemotron
+
+2. **Report Generator AI Agent**
+   - https://developer.nvidia.com/blog/build-a-report-generator-ai-agent-with-nvidia-nemotron-on-openrouter/
+   - Reference for multi-agent systems and OpenRouter integration
+
+3. **Tavily Search Best Practices**
+   - https://docs.tavily.com/documentation/best-practices/best-practices-search
+   - Use for implementing intelligent web search and data retrieval
+
+## Model Strategy
+- All models should be accessed through OpenRouter
+- Primary LLM: NVIDIA Nemotron (via OpenRouter)
+- Embedding model: Use NVIDIA NIM endpoints or OpenRouter-compatible alternatives
+
+## Development Environment
+- Primary development platform: JupyterLab
+- Use notebook-first approach for experimentation
+- Convert stable features to Python modules
+
+## Memory System Implementation
+```python
+from langchain.memory import ConversationBufferMemory
+memory = ConversationBufferMemory(memory_key="chat_history", return_messages=True)
+```
+
+## Key Principles
+1. **Always load environment variables** with `load_dotenv()` at the start of every file
+2. **Never hardcode API keys** - use `os.getenv("KEY_NAME")`
+3. **Implement streaming responses** for all client-facing AI interactions
+4. **Use RAG for grounding** - retrieve from local knowledge base before generating responses
+5. **Maintain user context** - persist both short-term (session) and long-term (profile) memory

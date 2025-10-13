@@ -1,0 +1,162 @@
+---
+alwaysApply: true
+description: Essential documentation and resource links for the fitness app project
+---
+
+# Documentation and Resource Links
+
+## 🔗 Primary Reference URLs
+
+### NVIDIA AI Agent Development
+1. **RAG Agent with NVIDIA Nemotron**
+   - URL: https://developer.nvidia.com/blog/build-a-rag-agent-with-nvidia-nemotron/
+   - **Use for:** RAG architecture, vector store setup, reranking strategies
+   - **Key sections:** Document loading, text splitting, embeddings, retriever tools
+
+2. **Report Generator AI Agent with Nemotron on OpenRouter**
+   - URL: https://developer.nvidia.com/blog/build-a-report-generator-ai-agent-with-nvidia-nemotron-on-openrouter/
+   - **Use for:** Multi-agent systems, LangGraph workflows, async execution
+   - **Key sections:** Agent composition, state management, conditional routing
+
+### Search & Retrieval
+3. **Tavily Search Best Practices**
+   - URL: https://docs.tavily.com/documentation/best-practices/best-practices-search
+   - **Use for:** Web search optimization, query formulation, result filtering
+   - **Key features:** 
+     - Targeted queries with specific terms
+     - Time-bound searches (e.g., "2025 fitness trends")
+     - Domain filtering for authoritative sources
+     - `include_raw_content` for RAG applications
+
+### API Documentation
+4. **ExerciseDB API (RapidAPI)**
+   - Base URL: `https://exercisedb-api1.p.rapidapi.com/api/v1`
+   - Host: `exercisedb-api1.p.rapidapi.com`
+   - **Endpoint:** `/exercises/search?search={query}`
+   - **Headers:**
+     ```
+     x-rapidapi-host: exercisedb-api1.p.rapidapi.com
+     x-rapidapi-key: {RAPIDAPI_KEY}
+     ```
+   - **Use for:** Exercise database, equipment detection, workout library
+
+### External Resources
+5. **Luma Event/Resource**
+   - URL: https://luma.com/813gzkjk?tk=rcKO22
+   - Context: May contain additional training materials or event information
+
+## 🧠 When to Reference Each URL
+
+### During RAG Implementation
+→ Reference: NVIDIA RAG Agent blog  
+**Checklist:**
+- [ ] Document loading pattern
+- [ ] Text splitter configuration (chunk_size=800, overlap=120)
+- [ ] FAISS vector store setup
+- [ ] Reranker integration (NVIDIARerank)
+- [ ] Retriever tool creation
+
+### During Agent Development
+→ Reference: NVIDIA Report Generator blog  
+**Checklist:**
+- [ ] StateGraph initialization
+- [ ] Node creation (research, planner, author)
+- [ ] Conditional edge routing
+- [ ] Async parallel execution
+- [ ] Tool binding with LLM
+
+### During Search Integration
+→ Reference: Tavily Best Practices  
+**Checklist:**
+- [ ] Query optimization (specific, technical, targeted)
+- [ ] Max results configuration (5-10 for most cases)
+- [ ] Topic filtering (general/news/finance)
+- [ ] Raw content inclusion for RAG
+- [ ] Source deduplication
+
+### During Exercise API Integration
+→ Reference: ExerciseDB API (code in plan.md)  
+**Checklist:**
+- [ ] API key stored in .env as RAPIDAPI_KEY
+- [ ] Async httpx client setup
+- [ ] Error handling with retries
+- [ ] Response parsing and caching
+- [ ] Rate limiting (if applicable)
+
+## 📚 Quick Reference Commands
+
+### Fetch Latest from NVIDIA Blogs
+```python
+import httpx
+from bs4 import BeautifulSoup
+
+async def fetch_nvidia_blog(url: str):
+    """Fetch and parse NVIDIA blog content"""
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url)
+        soup = BeautifulSoup(response.text, 'html.parser')
+        return soup.find('article')
+```
+
+### Test ExerciseDB Connection
+```bash
+curl --request GET \
+  --url 'https://exercisedb-api1.p.rapidapi.com/api/v1/exercises/search?search=back' \
+  --header 'x-rapidapi-host: exercisedb-api1.p.rapidapi.com' \
+  --header 'x-rapidapi-key: YOUR_KEY'
+```
+
+### Test Tavily Search
+```python
+from tavily import TavilyClient
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+client = TavilyClient(api_key=os.getenv("TAVILY_API_KEY"))
+
+# Test search
+result = client.search(
+    "best back exercises 2025",
+    max_results=5,
+    include_raw_content=True
+)
+print(result)
+```
+
+## 🔄 Documentation Update Policy
+
+**When blogs or APIs are updated:**
+1. Check for new features in NVIDIA blogs (quarterly)
+2. Update API endpoint versions if changed
+3. Test all code examples from documentation
+4. Update Cursor rules if significant changes occur
+5. Document breaking changes in project changelog
+
+## 🎯 Implementation Priority
+
+**Read these URLs in order when starting each feature:**
+
+1. **Setting up RAG system:**
+   - Read: NVIDIA RAG Agent blog (sections 1-4)
+   - Then: Tavily Best Practices (query optimization)
+
+2. **Building multi-agent system:**
+   - Read: NVIDIA Report Generator blog (full article)
+   - Then: LangGraph documentation (external)
+
+3. **Integrating exercise database:**
+   - Read: plan.md (lines 15-19)
+   - Test: ExerciseDB endpoint with sample query
+
+4. **Optimizing search:**
+   - Read: Tavily Best Practices (full guide)
+   - Implement: Query refinement patterns
+
+## 📝 Notes
+
+- All URLs should be accessible during development
+- If any URL returns 404, notify team immediately
+- Cache documentation locally for offline reference
+- Keep API keys in `.env` file, never commit them
+- Test all API integrations with curl before implementing in Python

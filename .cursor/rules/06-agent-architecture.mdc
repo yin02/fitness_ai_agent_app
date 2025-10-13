@@ -1,0 +1,201 @@
+---
+description: Multi-agent system architecture following NVIDIA Nemotron patterns
+---
+
+# Agent Architecture Guidelines
+
+**Reference:** https://developer.nvidia.com/blog/build-a-report-generator-ai-agent-with-nvidia-nemotron-on-openrouter/
+
+## Agent System Design
+
+### Agent Types
+
+#### 1. Research Agent (Fitness Data Researcher)
+**Purpose:** Gather information about exercises, nutrition, and training methods
+
+```python
+from langgraph.graph import StateGraph
+
+class ResearcherState(TypedDict):
+    topic: str
+    number_of_queries: int
+    messages: list[BaseMessage]
+
+research_agent = StateGraph(ResearcherState)
+```
+
+**Tools:**
+- `search_tavily` - Web search for latest fitness research
+- `search_exercisedb` - Query exercise database
+- `search_knowledge_base` - Local fitness knowledge RAG
+
+#### 2. Plan Generator Agent (Workout Planner)
+**Purpose:** Create personalized workout and nutrition plans
+
+**Input:**
+- User profile (from long-term memory)
+- Recent feedback (from short-term memory)
+- Research results (from Research Agent)
+
+**Output:**
+- Structured workout plan (JSON/Markdown)
+- Nutrition recommendations
+- Safety notes and form tips
+
+#### 3. Coach Agent (Interactive Assistant)
+**Purpose:** Real-time conversation, motivation, and guidance
+
+**Capabilities:**
+- Answer fitness questions using RAG
+- Provide form corrections (if image provided)
+- Track workout progress in session
+- Offer motivational support
+
+#### 4. Analysis Agent (Progress Analyzer)
+**Purpose:** Analyze user progress and suggest adjustments
+
+**Input:**
+- Long-term memory (weight history, workout logs)
+- Feedback patterns (fatigue, completion rates)
+
+**Output:**
+- Progress report
+- Plan adjustment recommendations
+- Achievement milestones
+
+## Multi-Agent Workflow
+
+```python
+from langgraph.graph import StateGraph, START, END
+
+class FitnessAgentState(TypedDict):
+    user_id: str
+    user_message: str
+    intent: str  # "plan", "question", "feedback", "progress"
+    context: dict
+    response: str
+
+workflow = StateGraph(FitnessAgentState)
+
+# Add nodes
+workflow.add_node("intent_classifier", classify_intent)
+workflow.add_node("research_agent", research_node)
+workflow.add_node("plan_agent", plan_node)
+workflow.add_node("coach_agent", coach_node)
+workflow.add_node("analysis_agent", analysis_node)
+
+# Conditional routing based on intent
+workflow.add_conditional_edges(
+    "intent_classifier",
+    route_by_intent,
+    {
+        "plan": "research_agent",
+        "question": "coach_agent",
+        "feedback": "coach_agent",
+        "progress": "analysis_agent"
+    }
+)
+
+workflow.add_edge("research_agent", "plan_agent")
+workflow.add_edge("plan_agent", END)
+workflow.add_edge("coach_agent", END)
+workflow.add_edge("analysis_agent", END)
+
+workflow.set_entry_point("intent_classifier")
+
+app = workflow.compile()
+```
+
+## Agent Communication Pattern
+
+### Intent Classification
+```python
+async def classify_intent(state: FitnessAgentState) -> FitnessAgentState:
+    """Classify user intent to route to appropriate agent"""
+    prompt = f"""Classify this user message into one category:
+    - "plan": User wants to create/modify workout or meal plan
+    - "question": User has a question about fitness/nutrition
+    - "feedback": User is reporting workout completion or how they feel
+    - "progress": User wants to see their progress/stats
+    
+    User message: {state['user_message']}
+    
+    Return only the category name."""
+    
+    response = await llm.ainvoke(prompt)
+    state['intent'] = response.content.strip().lower()
+    return state
+```
+
+### Conditional Routing
+```python
+def route_by_intent(state: FitnessAgentState) -> str:
+    """Route to appropriate agent based on classified intent"""
+    return state['intent']
+```
+
+## Tool Binding Pattern
+
+```python
+from langchain_nvidia_ai_endpoints import ChatNVIDIA
+
+llm = ChatNVIDIA(
+    base_url="https://openrouter.ai/api/v1",
+    model="nvidia/nvidia-nemotron-nano-9b-v2:free",
+    api_key=os.getenv("OPENROUTER_API_KEY")
+)
+
+# Bind tools to LLM
+llm_with_tools = llm.bind_tools([
+    fitness_knowledge_base_tool,
+    search_exercises_tool,
+    get_user_profile_tool,
+    update_user_profile_tool
+])
+```
+
+## Async Parallel Execution
+
+For efficiency, run independent subtasks concurrently:
+
+```python
+import asyncio
+
+async def research_node(state: FitnessAgentState):
+    """Research agent that runs multiple searches in parallel"""
+    queries = [
+        f"{state['topic']} exercises 2025",
+        f"{state['topic']} workout plan",
+        f"{state['topic']} common mistakes"
+    ]
+    
+    # Run searches concurrently
+    search_tasks = [
+        search_tavily([query]) for query in queries
+    ]
+    results = await asyncio.gather(*search_tasks)
+    
+    state['context']['research'] = results
+    return state
+```
+
+## Streaming Support
+
+All agents must support streaming for real-time user feedback:
+
+```python
+async def stream_response(state: FitnessAgentState):
+    """Stream LLM response token by token"""
+    async for chunk in llm_with_tools.astream(state['user_message']):
+        if chunk.content:
+            yield chunk.content
+```
+
+## Agent Best Practices
+
+1. **Single Responsibility:** Each agent handles one type of task
+2. **Stateful Communication:** Pass full state between agents
+3. **Tool Encapsulation:** Each agent has its own set of tools
+4. **Error Recovery:** Implement fallbacks for failed tool calls
+5. **Logging:** Log every agent invocation and tool call
+6. **Testing:** Test each agent independently before integration

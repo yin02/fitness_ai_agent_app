@@ -1,0 +1,154 @@
+---
+description: Memory management for short-term and long-term user context
+---
+
+# Memory System Architecture
+
+## Two-Tier Memory Strategy
+
+### Short-Term Memory (Session-based)
+**Tool:** LangChain BufferMemory
+
+```python
+from langchain.memory import ConversationBufferMemory
+
+# Initialize for each user session
+session_memory = ConversationBufferMemory(
+    memory_key="chat_history",
+    return_messages=True,
+    output_key="output"
+)
+```
+
+**Purpose:**
+- Store current conversation context
+- Track immediate workout session state
+- Remember recent user feedback (e.g., "feeling tired", "finished workout")
+- Maintain continuity within a single day/session
+
+### Long-Term Memory (Persistent)
+**Tool:** LlamaIndex + FAISS
+
+```python
+from llama_index.core import VectorStoreIndex, Document, StorageContext
+from llama_index.vector_stores.faiss import FaissVectorStore
+import faiss
+
+# Initialize FAISS index for user profile
+dimension = 1536  # Embedding dimension
+faiss_index = faiss.IndexFlatL2(dimension)
+
+vector_store = FaissVectorStore(faiss_index=faiss_index)
+storage_context = StorageContext.from_defaults(vector_store=vector_store)
+
+# Store user profile documents
+user_profile_index = VectorStoreIndex.from_documents(
+    user_documents,
+    storage_context=storage_context
+)
+```
+
+**Purpose:**
+- User body metrics history (weight, measurements over time)
+- Exercise preferences and dislikes
+- Dietary restrictions and preferences
+- Injury history and limitations
+- Training frequency patterns
+- Long-term goal tracking
+
+## Memory Flow
+
+```
+User Input
+    ↓
+Short-term Memory (last N turns)
+    ↓
+Long-term Memory Query (retrieve relevant user profile info)
+    ↓
+Merged Context → LLM
+    ↓
+Response + Memory Update
+```
+
+## Implementation Pattern
+
+```python
+async def get_user_context(user_id: str, current_message: str):
+    """Retrieve and merge short-term and long-term memory"""
+    
+    # 1. Get short-term memory (recent conversation)
+    short_term = session_memory.load_memory_variables({})
+    
+    # 2. Query long-term memory (user profile)
+    query_engine = user_profile_index.as_query_engine()
+    long_term = query_engine.query(
+        f"Relevant user information for: {current_message}"
+    )
+    
+    # 3. Merge contexts
+    full_context = f"""
+    ## Recent Conversation:
+    {short_term['chat_history']}
+    
+    ## User Profile:
+    {long_term.response}
+    
+    ## Current Query:
+    {current_message}
+    """
+    
+    return full_context
+```
+
+## User Profile Schema
+
+Store structured user data in long-term memory:
+
+```python
+from pydantic import BaseModel
+from datetime import datetime
+
+class UserProfile(BaseModel):
+    user_id: str
+    
+    # Physical metrics
+    current_weight: float
+    height: float
+    age: int
+    gender: str
+    
+    # Goals
+    fitness_goals: list[str]  # e.g., ["build muscle", "lose weight"]
+    target_weight: float | None
+    
+    # Preferences
+    preferred_exercises: list[str]
+    disliked_exercises: list[str]
+    dietary_restrictions: list[str]
+    
+    # History
+    workout_frequency: int  # workouts per week
+    injury_history: list[str]
+    
+    # Tracking
+    weight_history: list[tuple[datetime, float]]
+    workout_completion_rate: float
+    
+    last_updated: datetime
+```
+
+## Memory Update Triggers
+
+Update long-term memory when:
+1. User completes a workout (✓)
+2. User reports weight change
+3. User expresses new preference/dislike
+4. User reports injury or pain
+5. User modifies fitness goals
+6. End of week summary
+
+## Memory Retrieval Strategy
+
+- **For workout planning:** Retrieve injury history, preferences, recent performance
+- **For nutrition advice:** Retrieve dietary restrictions, goals, current metrics
+- **For motivation:** Retrieve progress history, completion rates, achievements

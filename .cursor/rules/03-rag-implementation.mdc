@@ -1,0 +1,111 @@
+---
+description: RAG system implementation guidelines following NVIDIA Nemotron best practices
+---
+
+# RAG Implementation Guidelines
+
+**Primary Reference:** https://developer.nvidia.com/blog/build-a-rag-agent-with-nvidia-nemotron/
+
+## Architecture Components
+
+### 1. Document Loading
+```python
+from langchain_community.document_loaders import DirectoryLoader, TextLoader
+
+data_loader = DirectoryLoader(
+    "./data/fitness-knowledge-base",
+    glob="**/*",
+    loader_cls=TextLoader,
+    show_progress=True
+)
+docs = data_loader.load()
+```
+
+### 2. Text Splitting
+```python
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+CHUNK_SIZE = 800
+CHUNK_OVERLAP = 120
+
+splitter = RecursiveCharacterTextSplitter(
+    chunk_size=CHUNK_SIZE, 
+    chunk_overlap=CHUNK_OVERLAP
+)
+chunks = splitter.split_documents(docs)
+```
+
+### 3. Embeddings & Vector Store
+```python
+from langchain_community.vectorstores import FAISS
+from langchain_nvidia_ai_endpoints import NVIDIAEmbeddings
+
+embeddings = NVIDIAEmbeddings(
+    model="nvidia/nv-embedqa-e5-v5",
+    truncate="END"
+)
+vectordb = FAISS.from_documents(chunks, embeddings)
+```
+
+### 4. Reranking
+```python
+from langchain_nvidia_ai_endpoints import NVIDIARerank
+from langchain.retrievers import ContextualCompressionRetriever
+
+reranker = NVIDIARerank(model="nvidia/nv-rerankqa-mistral-4b-v3")
+
+retriever = ContextualCompressionRetriever(
+    base_retriever=vectordb.as_retriever(search_kwargs={"k": 10}),
+    base_compressor=reranker
+)
+```
+
+### 5. Retriever Tool
+```python
+from langchain.tools.retriever import create_retriever_tool
+
+retriever_tool = create_retriever_tool(
+    retriever=retriever,
+    name="fitness_knowledge_base",
+    description="Search the fitness knowledge base for workout techniques, nutrition info, and training advice"
+)
+```
+
+## RAG System Prompt
+
+```python
+SYSTEM_PROMPT = """You are a professional fitness coach AI assistant.
+
+- Use the 'fitness_knowledge_base' tool for questions about exercises, nutrition, and training.
+- Always write grounded answers. If unsure, say you don't know.
+- Cite sources inline using [KB] for knowledge base snippets.
+- If the knowledge base doesn't contain sufficient information, clearly state what information is missing.
+- Keep answers conversational, encouraging, and actionable.
+- Prioritize safety and proper form in all exercise recommendations.
+"""
+```
+
+## Best Practices
+
+1. **Chunk Size:** Use 800 tokens with 120 token overlap for fitness content
+2. **Search Results:** Retrieve top 10, rerank to top 3-5
+3. **Source Citation:** Always include `[KB]` tags for retrieved information
+4. **Fallback Behavior:** If no relevant docs found, acknowledge limitation
+5. **Update Frequency:** Refresh vector store when new workout videos or nutrition articles are added
+
+## Knowledge Base Structure
+
+```
+data/
+├── fitness-knowledge-base/
+│   ├── exercises/
+│   │   ├── strength/
+│   │   ├── cardio/
+│   │   └── flexibility/
+│   ├── nutrition/
+│   │   ├── macros/
+│   │   └── meal-plans/
+│   └── recovery/
+│       ├── rest-tips.txt
+│       └── injury-prevention.txt
+```
