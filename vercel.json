@@ -1,0 +1,25 @@
+{
+  "version": 2,
+  "builds": [
+    {
+      "src": "frontend_web/frontend.py",
+      "use": "@vercel/python"
+    }
+  ],
+  "routes": [
+    {
+      "src": "/static/(.*)",
+      "dest": "frontend_web/static/$1"
+    },
+    {
+      "src": "/(.*)",
+      "dest": "frontend_web/frontend.py"
+    }
+  ],
+  "env": {
+    "OPENROUTER_API_KEY": "@openrouter_api_key",
+    "TAVILY_API_KEY": "@tavily_api_key",
+    "RAPIDAPI_KEY": "@rapidapi_key"
+  }
+}
+
